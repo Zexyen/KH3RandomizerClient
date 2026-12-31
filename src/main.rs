@@ -425,6 +425,24 @@ impl App {
             }
         });
 
+        heading(ui, "Starting choices");
+        if self.legacy {
+            ui.weak("Seeds from an old spoiler log still ask for these in the game.");
+        }
+        ui.add_enabled_ui(!self.legacy, |ui| {
+            Grid::new("start").num_columns(2).spacing([24.0, 6.0]).show(ui, |ui| {
+                for (name, options, about) in STARTING_CHOICES {
+                    ui.label(name).on_hover_text(about);
+                    ui.horizontal(|ui| {
+                        for option in options {
+                            ui.selectable_value(&mut self.preset.start[name], option.to_string(), option);
+                        }
+                    });
+                    ui.end_row();
+                }
+            });
+        });
+
         heading(ui, "Stats");
         Grid::new("stats").num_columns(4).spacing([24.0, 6.0]).show(ui, |ui| {
             for (name, about) in [

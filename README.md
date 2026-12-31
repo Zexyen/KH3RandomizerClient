@@ -25,7 +25,7 @@ The client looks for a new version on GitHub when it starts, and shows it under 
 Version 2.0.0 can't update itself, so download the next version by hand.
 
 ## Installing by Hand
-Click **Save seed to a folder** on the Install page. Copy the `.pak` file to `KINGDOM HEARTS III/Content/Paks/~mods` in your game folder, together with the pak from the [Garden of Assemblage mod](https://github.com/Water-and-Critic/KH3-Rando-GoA/releases). If there's no `~mods` folder, create it. Only keep one seed in there.
+Click **Save seed to a folder** on the Install page. Copy the `.pak` file to `KINGDOM HEARTS III/Content/Paks/~mods` in your game folder, together with the pak from the [Garden of Assemblage mod](https://github.com/Water-and-Critic/KH3-Rando-GoA/releases). Don't rename the seed, otherwise the mod asks for your starting choices in the game again. If there's no `~mods` folder, create it. Only keep one seed in there.
 
 ## Changing Items and Spoiler Logs
 The **Items and spoilers** page shows where everything is, and lets you swap items, enemies, bosses and party members. Every seed is saved with a `SpoilerLog` file, which you can load on the same page. Logs from 1.3.5 and the website work too.

@@ -67,6 +67,10 @@ pub fn build(seed: &str, r: &Randomized, preset: &Preset, legacy: bool) -> Resul
     add(&mut files, path, t)?;
 
     keyblade_color(&mut files, seed)?;
+    // legacy mode has to match the old client's files, so those seeds still ask in the game
+    if !legacy {
+        starting_choices(&mut files, &preset.start)?;
+    }
     Ok(files)
 }
 
@@ -250,6 +254,29 @@ fn quality_of_life(files: &mut Files, qol: &BTreeMap<&str, bool>, legacy: bool) 
             }
         }
     }
+    Ok(())
+}
+
+/// Adds the main mod's (release1.3.5) Station of Awakening, with its blueprint edited to apply these choices and go straight
+/// to the Garden of Assemblage. The offsets are where each choice sits in it, so they only work with this exact file.
+fn starting_choices(files: &mut Files, start: &IndexMap<String, String>) -> Result<()> {
+    let path = "Content/Maps/StationOfAwakening/umap/StationOfAwakening";
+    let mut picked = [0; 3];
+    for (i, (name, options, _)) in STARTING_CHOICES.iter().enumerate() {
+        let value = start.get(*name).map_or(options[0], String::as_str);
+        picked[i] = options.iter().position(|o| *o == value).with_context(|| format!("unknown {name} {value}"))?;
+    }
+    let [growth, route, codes] = picked;
+    // the script's opcodes for true and false
+    let flag = |on: bool| if on { 0x27 } else { 0x28 };
+
+    let mut script = assets::read(&format!("{path}.uexp"))?.to_vec();
+    script[0x55C] = growth as u8;
+    script[0x576] = route as u8;
+    script[0x58B] = flag(codes == 1);
+    script[0x5A0] = flag(codes == 2);
+    files.insert(format!("{ROOT}/{path}.uexp"), script);
+    files.insert(format!("{ROOT}/{path}.umap"), assets::read(&format!("{path}.umap"))?.to_vec());
     Ok(())
 }
 
