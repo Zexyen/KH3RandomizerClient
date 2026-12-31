@@ -74,6 +74,9 @@ pub struct Preset {
     pub hint: Hint,
     #[serde(rename = "Clear")]
     pub clear: ClearCondition,
+    /// Missing in presets from 2.0.0 and older.
+    #[serde(rename = "Start", default)]
+    pub start: IndexMap<String, String>,
 }
 
 impl Pool {
@@ -148,6 +151,14 @@ pub const QOL: [(&str, &str, &str, bool, &str); 14] = [
     ("Items", "Max Level Ship", "ITEM_002", true, "Start with the Black Pearl in Port Royal, for max damage and speed."),
 ];
 
+/// Name, options, description. The first option is the default.
+/// The first two are in the order of the game's own enums, as the position gets written into the seed.
+pub const STARTING_CHOICES: [(&str, [&str; 3], &str); 3] = [
+    ("Path", ["Warrior", "Mystic", "Guardian"], "Decides what Sora starts out good at."),
+    ("Level up route", ["Wisdom", "Vitality", "Balance"], "Decides at which levels you get each level up reward."),
+    ("Codes", ["None", "EZ", "PRO"], "EZ Codes make the game easier and PRO Codes make it harder."),
+];
+
 pub const HINT_TYPES: [&str; 4] = ["None", "Vague: By Check", "Vague: By Category", "Verbose"];
 
 pub const HINT_GROUPS: [(&str, &[&str]); 5] = [
@@ -201,6 +212,7 @@ impl Default for Preset {
                 checks: HINT_GROUPS.iter().flat_map(|g| g.1).map(|c| c.to_string()).collect(),
             },
             clear: ClearCondition { kind: "3 Proofs".into(), conditions: conditions(&CLEAR_PROOFS) },
+            start: STARTING_CHOICES.iter().map(|(name, options, _)| (name.to_string(), options[0].to_string())).collect(),
         }
     }
 }
@@ -235,6 +247,7 @@ impl Preset {
         fill(&mut self.pool.selections, &d.pool.selections);
         fill(&mut self.pool.exceptions, &d.pool.exceptions);
         fill(&mut self.pool.limiters, &d.pool.limiters);
+        fill(&mut self.start, &d.start);
         for (group, options) in &d.qol.selections {
             fill(self.qol.selections.entry(group.clone()).or_default(), options);
         }

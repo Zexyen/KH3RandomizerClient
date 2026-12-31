@@ -14,10 +14,10 @@ const SEED_PREFIX: &str = "pakchunk99-randomizer-";
 const MOD_PREFIX: &str = "pakchunk99-GardenOfAssemblageRandomizer";
 const MOD_RELEASE: &str = "https://api.github.com/repos/Water-and-Critic/KH3-Rando-GoA/releases/latest";
 
-/// The number makes it load after the patches Steam ships (`_0_P`), and before the main mod (`_99_P`).
-/// Without one, a patched file in the game would win from the seed.
+/// The number makes it win from the patches Steam ships (`_0_P`) and from the main mod (`_99_P`),
+/// as the seed has its own version of the mod's Station of Awakening.
 pub fn seed_file_name(seed: &str) -> String {
-    format!("{SEED_PREFIX}{seed}_50_P.pak")
+    format!("{SEED_PREFIX}{seed}_100_P.pak")
 }
 
 /// Letters, numbers, dashes and underscores, as the name ends up in a file name.
@@ -148,7 +148,8 @@ pub fn installed_seed(paks: &Path) -> Option<String> {
     let file = mods_with(paks, SEED_PREFIX).into_iter().find(|p| is_pak(p))?;
     let name = file_name(&file);
     let name = name.strip_prefix(SEED_PREFIX)?.strip_suffix(".pak")?;
-    Some(name.strip_suffix("_50_P").unwrap_or(name).to_string())
+    // 2.0.0 used 50
+    Some(name.strip_suffix("_100_P").or(name.strip_suffix("_50_P")).unwrap_or(name).to_string())
 }
 
 pub fn has_mod(paks: &Path) -> bool {
@@ -238,8 +239,8 @@ mod tests {
         install_seed(&paks, "two", b"2", "{}").unwrap();
         assert_eq!(installed_seed(&paks).as_deref(), Some("two"));
         let active: Vec<_> = mods_with(&paks, SEED_PREFIX).into_iter().filter(|p| is_pak(p)).collect();
-        assert_eq!(active, [mods.join("pakchunk99-randomizer-two_50_P.pak")]);
-        assert!(mods.join("pakchunk99-randomizer-one_50_P.pak.disabled").is_file());
+        assert_eq!(active, [mods.join("pakchunk99-randomizer-two_100_P.pak")]);
+        assert!(mods.join("pakchunk99-randomizer-one_100_P.pak.disabled").is_file());
 
         uninstall(&paks).unwrap();
         assert_eq!(installed_seed(&paks), None);
