@@ -11,6 +11,7 @@ use std::{
 
 const RELEASE: &str = "https://api.github.com/repos/Zexyen/KH3RandomizerClient/releases/latest";
 const ASSET: &str = if cfg!(windows) { "_windows.zip" } else { "_linux.tar.gz" };
+const APPIMAGE: &str = "_linux.AppImage";
 const PROGRAM: &str = if cfg!(windows) { "kh3-randomizer.exe" } else { "kh3-randomizer" };
 
 #[derive(Clone, Debug)]
@@ -26,21 +27,34 @@ fn numbers(version: &str) -> Option<Vec<u32>> {
     version.trim_start_matches('v').split('.').map(|n| n.parse().ok()).collect()
 }
 
+/// The AppImage this runs from, if it does.
+fn appimage() -> Option<PathBuf> {
+    // these also get passed on to programs started from another AppImage, and that one shouldn't be replaced
+    let inside = std::env::current_exe().ok()?.starts_with(std::env::var_os("APPDIR")?);
+    std::env::var_os("APPIMAGE").filter(|_| inside).map(PathBuf::from)
+}
+
+/// The file an update replaces. The program in an AppImage is read-only, so there it's the AppImage.
+fn this_file() -> std::io::Result<PathBuf> {
+    appimage().map_or_else(std::env::current_exe, Ok)
+}
+
 /// The latest release, if it's newer than this client and has a download for this system.
 pub fn check() -> Result<Option<Update>> {
     // releases are only built for these, so anything else was built by hand and has to be updated by hand
     if !cfg!(all(target_arch = "x86_64", any(windows, target_os = "linux"))) {
         return Ok(None);
     }
-    Ok(newer(&get(RELEASE)?.body_mut().read_json()?, env!("CARGO_PKG_VERSION")))
+    let asset = if appimage().is_some() { APPIMAGE } else { ASSET };
+    Ok(newer(&get(RELEASE)?.body_mut().read_json()?, env!("CARGO_PKG_VERSION"), asset))
 }
 
-fn newer(release: &serde_json::Value, current: &str) -> Option<Update> {
+fn newer(release: &serde_json::Value, current: &str, asset: &str) -> Option<Update> {
     let version = release["tag_name"].as_str()?;
     if numbers(version)? <= numbers(current)? {
         return None;
     }
-    let asset = release["assets"].as_array()?.iter().find(|a| a["name"].as_str().is_some_and(|n| n.ends_with(ASSET)))?;
+    let asset = release["assets"].as_array()?.iter().find(|a| a["name"].as_str().is_some_and(|n| n.ends_with(asset)))?;
     Some(Update {
         version: version.trim_start_matches('v').into(),
         page: release["html_url"].as_str()?.into(),
@@ -52,7 +66,7 @@ fn newer(release: &serde_json::Value, current: &str) -> Option<Update> {
 /// Downloads the update and puts it where this program is. Returns that path, to start it again from.
 pub fn install(update: &Update) -> Result<PathBuf> {
     // Linux follows the file when it's renamed, so this has to be read before that
-    let exe = std::env::current_exe().context("couldn't find where the client is")?;
+    let exe = this_file().context("couldn't find where the client is")?;
     let data = get(&update.url)?.body_mut().with_config().limit(500_000_000).read_to_vec().context("the download stopped early")?;
     let hash: String = Sha256::digest(&data).iter().map(|b| format!("{b:02x}")).collect();
     if update.digest != format!("sha256:{hash}") {
@@ -63,6 +77,9 @@ pub fn install(update: &Update) -> Result<PathBuf> {
 }
 
 fn unpack(data: &[u8], name: &str) -> Result<Vec<u8>> {
+    if name.ends_with(APPIMAGE) {
+        return Ok(data.to_vec());
+    }
     let mut program = Vec::new();
     if name.ends_with(".zip") {
         zip::ZipArchive::new(Cursor::new(data))?.by_name(PROGRAM)?.read_to_end(&mut program)?;
@@ -98,7 +115,7 @@ fn replace(exe: &Path, program: &[u8]) -> Result<()> {
 
 /// Deletes the version from before the last update, which couldn't be done while it was running.
 pub fn clean_up() {
-    if let Ok(exe) = std::env::current_exe() {
+    if let Ok(exe) = this_file() {
         let _ = fs::remove_file(exe.with_extension("old"));
     }
 }
@@ -124,15 +141,15 @@ mod tests {
             ("1.3.4.1", "2.0.0", false),
             ("nightly", "2.0.0", false),
         ] {
-            assert_eq!(newer(&release(tag, ASSET), current).is_some(), offered, "{tag} from {current}");
+            assert_eq!(newer(&release(tag, ASSET), current, ASSET).is_some(), offered, "{tag} from {current}");
         }
-        assert_eq!(newer(&release("2.0.1", ASSET), "2.0.0").unwrap().url, "url");
-        assert!(newer(&release("2.0.1", "_mac.zip"), "2.0.0").is_none());
-        assert!(newer(&json!({"message": "rate limited"}), "2.0.0").is_none());
+        assert_eq!(newer(&release("2.0.1", ASSET), "2.0.0", ASSET).unwrap().url, "url");
+        assert!(newer(&release("2.0.1", "_mac.zip"), "2.0.0", ASSET).is_none());
+        assert!(newer(&json!({"message": "rate limited"}), "2.0.0", ASSET).is_none());
     }
 
     #[test]
-    fn unpacks_both_kinds_of_download() {
+    fn unpacks_every_kind_of_download() {
         let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
         zip.start_file(PROGRAM, zip::write::SimpleFileOptions::default()).unwrap();
         zip.write_all(b"new").unwrap();
@@ -146,6 +163,7 @@ mod tests {
             tar.into_inner().unwrap().finish().unwrap()
         };
         assert_eq!(unpack(&tar(PROGRAM), "a_linux.tar.gz").unwrap(), b"new");
+        assert_eq!(unpack(b"new", "a_linux.AppImage").unwrap(), b"new");
         assert!(unpack(&tar("LICENSE"), "a_linux.tar.gz").is_err());
     }
 

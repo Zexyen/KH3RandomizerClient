@@ -6,7 +6,7 @@ An offline seed generator and installer for the Kingdom Hearts 3 Randomizer, for
 # How to Play
 **The mod makes the game treat your existing saves as corrupted.** The client backs up the saves it can find before the first install. If it can't find them, back them up yourself first.
 
-1. Download the client from the [releases page](https://github.com/Zexyen/KH3RandomizerClient/releases) and unpack it. Run `kh3-randomizer.exe` on Windows or `kh3-randomizer` on Linux. It isn't signed, so Windows may warn you the first time.
+1. Download the client from the [releases page](https://github.com/Zexyen/KH3RandomizerClient/releases) and unpack it. Run `kh3-randomizer.exe` on Windows or `kh3-randomizer` on Linux. There's also an AppImage for Linux, which only needs to be made executable. It isn't signed, so Windows may warn you the first time.
 2. Choose your settings. The defaults are fine for a first run.
 3. On the **Install** page, check that it found your game. If it didn't, choose the `KINGDOM HEARTS III` folder.
 4. Close the game, then click **Install seed**. The first time, this also downloads the [Garden of Assemblage mod](https://github.com/Water-and-Critic/KH3-Rando-GoA/releases), which every seed needs.
@@ -70,7 +70,19 @@ The updater needs a few things from each GitHub release, otherwise clients won't
 
 - The version in `Cargo.toml` and the tag are the same, for example `2.1.0`, and higher than the last one.
 - It's marked as the latest release, and isn't a draft or pre-release.
+- For the AppImage, it has a file ending in `_linux.AppImage`.
 - It has a `.zip` ending in `_windows.zip` with `kh3-randomizer.exe` in it, and a `.tar.gz` ending in `_linux.tar.gz` with `kh3-randomizer` in it.
+
+To make the AppImage, put the Linux build in a folder with the files from `packaging/` and run [appimagetool](https://github.com/AppImage/appimagetool):
+
+```
+mkdir -p AppDir/usr/bin
+cp target/release/kh3-randomizer AppDir/usr/bin/
+cp packaging/kh3-randomizer.desktop LICENSE AppDir/
+cp assets/icon.png AppDir/kh3-randomizer.png
+ln -s usr/bin/kh3-randomizer AppDir/AppRun
+ARCH=x86_64 appimagetool AppDir KH3RandomizerClient_2.1.0_linux.AppImage
+```
 
 # How to Contribute
 **If you would like to make changes to this project, you can fork from the default branch to get started. Once you have completed working on a bug fix or feature, please submit a Pull Request back into main with your changes.**

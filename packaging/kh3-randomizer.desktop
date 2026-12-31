@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=KH3 Randomizer
+Comment=Seed generator and installer for the Kingdom Hearts 3 Randomizer
+Exec=kh3-randomizer
+Icon=kh3-randomizer
+Categories=Game;
