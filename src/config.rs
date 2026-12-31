@@ -131,7 +131,7 @@ pub const EXCEPTIONS: [(&str, bool, &str); 19] = [
 ];
 
 /// Group, name, id in the mod's table, default, description.
-pub const QOL: [(&str, &str, &str, bool, &str); 13] = [
+pub const QOL: [(&str, &str, &str, bool, &str); 14] = [
     ("Bosses", "Easier Mini-UFO", "BOSS_001", true, "Stops the UFO from teleporting and zipping around, and it takes 20 hits instead of 40."),
     ("Bosses", "Faster Raging Vulture", "BOSS_002", true, "Lowers the Raging Vulture's health to make the fight faster."),
     ("Bosses", "Faster Lich Sequence", "BOSS_004", true, "Skips the in-between fights against the Lich. Only the first and last battle are required."),
@@ -142,6 +142,7 @@ pub const QOL: [(&str, &str, &str, bool, &str); 13] = [
     ("Events", "Faster Sora Collection", "EVENT_004", true, "Moves all ghost Soras to Sora when dropping into the Final World."),
     ("Events", "Union χ Skip", "EVENT_005", false, "Skips the tornado sequence in the Keyblade Graveyard. This may skip the Starlight check, and puts Sora back at the beginning of the Keyblade Graveyard."),
     ("Events", "Guardians of Light Skip", "EVENT_006", false, "Skips the fight with the Guardians of Light vs the Replica Xehanorts. Music stops playing during this fight, finish it or die and retry to get it back."),
+    ("Events", "Skip Tutorials", "TUTORIAL", false, "Marks the tutorials in Olympus, The Caribbean and 100 Acre Wood, plus the Battle Portal help, as already seen so they don't pop up."),
     ("Items", "All Maps Unlocked", "ITEM_003", true, "Gives Sora all of the maps from the start."),
     ("Items", "Easily Upgraded Keyblades", "ITEM_004", false, "Keyblade upgrades need no materials."),
     ("Items", "Max Level Ship", "ITEM_002", true, "Start with the Black Pearl in Port Royal, for max damage and speed."),
