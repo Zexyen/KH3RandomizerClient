@@ -904,7 +904,7 @@ impl App {
         ui.label("Made by WaterKH and CriticPerfect, with help from a lot of people in the community.");
         ui.add_space(6.0);
         for (name, url) in [
-            ("This client on GitHub", "https://github.com/WaterKH/KH3RandomizerClient"),
+            ("This client on GitHub", "https://github.com/Zexyen/KH3RandomizerClient"),
             ("Garden of Assemblage mod on GitHub", "https://github.com/Water-and-Critic/KH3-Rando-GoA"),
             ("Community Discord", "https://discord.gg/qf42CZfVBr"),
         ] {

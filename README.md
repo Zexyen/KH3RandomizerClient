@@ -1,16 +1,20 @@
 # KH3 Randomizer Client
 An offline seed generator and installer for the Kingdom Hearts 3 Randomizer, for Windows and Linux. It makes the same kind of seeds as the website, puts them in the game for you, and doesn't need anything else installed.
 
+![The seed and pools page](docs/pools.png)
+
 # How to Play
 **The mod makes the game treat your existing saves as corrupted.** The client backs up the saves it can find before the first install. If it can't find them, back them up yourself first.
 
-1. Download the client from the [releases page](https://github.com/WaterKH/KH3RandomizerClient/releases) and run it.
+1. Download the client from the [releases page](https://github.com/Zexyen/KH3RandomizerClient/releases) and unpack it. Run `kh3-randomizer.exe` on Windows or `kh3-randomizer` on Linux. It isn't signed, so Windows may warn you the first time.
 2. Choose your settings. The defaults are fine for a first run.
 3. On the **Install** page, check that it found your game. If it didn't, choose the `KINGDOM HEARTS III` folder.
 4. Close the game, then click **Install seed**. The first time, this also downloads the [Garden of Assemblage mod](https://github.com/Water-and-Critic/KH3-Rando-GoA/releases), which every seed needs.
 5. Start the game.
 
 The client finds games installed with Steam and the Epic Games Launcher on Windows, and with Steam (Proton), Heroic and Legendary on Linux.
+
+![The install page](docs/install.png)
 
 ## Playing with Friends
 The same seed name with the same settings gives the same seed. Export your settings on the first page and share that file along with the seed name. Everyone needs the same version of the client, as 2.0 seeds are different from 1.3.5 and website seeds.
@@ -20,6 +24,8 @@ Click **Save seed to a folder** on the Install page. Copy the `.pak` file to `KI
 
 ## Changing Items and Spoiler Logs
 The **Items and spoilers** page shows where everything is, and lets you swap items, enemies, bosses and party members. Every seed is saved with a `SpoilerLog` file, which you can load on the same page. Logs from 1.3.5 and the website work too.
+
+![The items and spoilers page](docs/items.png)
 
 ## Removing the Randomizer
 Click **Remove the randomizer** on the Install page. Other mods and your saves stay. To get your old saves back, copy them from the `save-backups` folder to where they came from. Each backup has an `original location.txt` with the path. The backups are in `%APPDATA%\KH3Randomizer` on Windows and `~/.local/share/KH3Randomizer` on Linux.

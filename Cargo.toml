@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.95"
 description = "Offline seed generator and installer for the Kingdom Hearts 3 Randomizer"
 license = "Apache-2.0"
-repository = "https://github.com/WaterKH/KH3RandomizerClient"
+repository = "https://github.com/Zexyen/KH3RandomizerClient"
 
 [lib]
 name = "kh3_randomizer"
