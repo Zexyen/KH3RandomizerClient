@@ -19,6 +19,11 @@ The client finds games installed with Steam and the Epic Games Launcher on Windo
 ## Playing with Friends
 The same seed name with the same settings gives the same seed. Export your settings on the first page and share that file along with the seed name. Everyone needs the same version of the client, as 2.0 seeds are different from 1.3.5 and website seeds.
 
+## Updating
+The client looks for a new version on GitHub when it starts, and shows it under the page list. Click **Update**, then **Restart**. It never updates without asking, as seeds can be different between versions. If you're offline, it skips the check.
+
+Version 2.0.0 can't update itself, so download the next version by hand.
+
 ## Installing by Hand
 Click **Save seed to a folder** on the Install page. Copy the `.pak` file to `KINGDOM HEARTS III/Content/Paks/~mods` in your game folder, together with the pak from the [Garden of Assemblage mod](https://github.com/Water-and-Critic/KH3-Rando-GoA/releases). If there's no `~mods` folder, create it. Only keep one seed in there.
 
@@ -56,8 +61,16 @@ Run the tests with `cargo test --release`. `tests/golden.rs` checks that the cli
 | `src/seed.rs` | Turns the result into game files, and handles spoiler logs |
 | `src/pak.rs` | Packs the files into a `.pak` |
 | `src/install.rs` | Finds the game, backs up saves and installs |
+| `src/update.rs` | Finds and installs new versions of the client |
 | `src/main.rs` | The window |
 | `assets/` | Game files and names |
+
+## Making a Release
+The updater needs a few things from each GitHub release, otherwise clients won't see it:
+
+- The version in `Cargo.toml` and the tag are the same, for example `2.1.0`, and higher than the last one.
+- It's marked as the latest release, and isn't a draft or pre-release.
+- It has a `.zip` ending in `_windows.zip` with `kh3-randomizer.exe` in it, and a `.tar.gz` ending in `_linux.tar.gz` with `kh3-randomizer` in it.
 
 # How to Contribute
 **If you would like to make changes to this project, you can fork from the default branch to get started. Once you have completed working on a bug fix or feature, please submit a Pull Request back into main with your changes.**

@@ -8,3 +8,4 @@ pub mod randomizer;
 pub mod rng;
 pub mod seed;
 pub mod tables;
+pub mod update;
