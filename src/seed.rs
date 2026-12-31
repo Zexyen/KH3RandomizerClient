@@ -33,7 +33,7 @@ pub fn build(seed: &str, r: &Randomized, preset: &Preset, legacy: bool) -> Resul
         .collect();
     items(&mut files, &r.options, qol["ITEM_004"])?;
     stats(&mut files, &r.options)?;
-    quality_of_life(&mut files, &qol)?;
+    quality_of_life(&mut files, &qol, legacy)?;
     hint_files(&mut files, seed, r, preset, legacy)?;
 
     let path = "Content/Load/Tres/TresCompletionData";
@@ -216,11 +216,19 @@ fn stats(files: &mut Files, o: &Options) -> Result<()> {
     Ok(())
 }
 
-fn quality_of_life(files: &mut Files, qol: &BTreeMap<&str, bool>) -> Result<()> {
+fn quality_of_life(files: &mut Files, qol: &BTreeMap<&str, bool>, legacy: bool) -> Result<()> {
     let path = "Content/Load/Tres/QualityOfLifeTable";
-    let mut t = Table::load(path)?;
+    // the original table has no tutorial rows, and legacy mode has to match it exactly
+    let mut t = if legacy { Table::load(path)? } else { Table::load("Content/Load/Tres/QualityOfLifeTableTutorials")? };
     for (id, on) in qol {
-        t.set_bool(id, "Active", *on)?;
+        if *id != "TUTORIAL" {
+            t.set_bool(id, "Active", *on)?;
+            continue;
+        }
+        // every tutorial has its own game flag, so this one toggle covers all of their rows
+        for row in t.rows().iter().filter(|r| r.starts_with("TUTORIAL_")) {
+            t.set_bool(row, "Active", *on)?;
+        }
     }
     add(files, path, t)?;
     for (id, path, ext) in [
