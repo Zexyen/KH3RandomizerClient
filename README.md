@@ -1,19 +1,57 @@
-# KH3RandomizerWebsite
-The official project for the online hosted seed generator for the Kingdom Hearts 3 Randomizer. This is also the basis for the client project that uses Electron.NET to create a desktop application. After a hiatus, there will be a run-down of the documentation either on the GitHub wiki or a video detailing an overview of the project.
-
-# How to Build
-[Electron Build Instructions](https://github.com/ElectronNET/Electron.NET?tab=readme-ov-file#-building-release-artifacts).
+# KH3 Randomizer Client
+An offline seed generator and installer for the Kingdom Hearts 3 Randomizer, for Windows and Linux. It makes the same kind of seeds as the website, puts them in the game for you, and doesn't need anything else installed.
 
 # How to Play
-To play the Kingdom Hearts 3 Randomizer, you will need two things: 1) A randomized seed pak made with the Seed Generator, and 2) The [Latest GoA+Randomizer Pak](https://github.com/Water-and-Critic/KH3-Rando-GoA/releases). 
+**The mod makes the game treat your existing saves as corrupted.** The client backs up the saves it can find before the first install. If it can't find them, back them up yourself first.
 
-## Seed Generation
-This is where the randomization comes in that gives unique experiences each run, randomizing items, abilities, bonuses, even enemies, party members and bosses. You have two options on how to create a seed, 1) The hosted website, or 2) The downloadable client.
-You can find the online version at the [Official Kingdom Hearts 3 Randomizer Website](https://kh3rando.com/). The hint bubbles throughout the seed creation will try and answer questions you have during the process. You will also need to check out the [Guides Section](https://kh3rando.com/guide) on the website to know what to do after you've generated a seed. 
-If you prefer to have the Seed Generator locally, you can download the [Latest Official Client](https://github.com/WaterKH/KH3RandomizerClient/releases).
+1. Download the client from the [releases page](https://github.com/WaterKH/KH3RandomizerClient/releases) and run it.
+2. Choose your settings. The defaults are fine for a first run.
+3. On the **Install** page, check that it found your game. If it didn't, choose the `KINGDOM HEARTS III` folder.
+4. Close the game, then click **Install seed**. The first time, this also downloads the [Garden of Assemblage mod](https://github.com/Water-and-Critic/KH3-Rando-GoA/releases), which every seed needs.
+5. Start the game.
 
-## GoA+Randomizer Pak
-This is the UE4 logic that allows the game to process all the randomized items, abilities, bonuses and more. You can just download the [Latest GoA+Randomizer Pak](https://github.com/Water-and-Critic/KH3-Rando-GoA/releases) and drop it into your ../<path-to-KH3>/KINGDOM HEARTS III/Content/Paks/~mods folder. If you do not have a ~mods folder, simply create a new folder and call it ~mods.
+The client finds games installed with Steam and the Epic Games Launcher on Windows, and with Steam (Proton), Heroic and Legendary on Linux.
+
+## Playing with Friends
+The same seed name with the same settings gives the same seed. Export your settings on the first page and share that file along with the seed name. Everyone needs the same version of the client, as 2.0 seeds are different from 1.3.5 and website seeds.
+
+## Installing by Hand
+Click **Save seed to a folder** on the Install page. Copy the `.pak` file to `KINGDOM HEARTS III/Content/Paks/~mods` in your game folder, together with the pak from the [Garden of Assemblage mod](https://github.com/Water-and-Critic/KH3-Rando-GoA/releases). If there's no `~mods` folder, create it. Only keep one seed in there.
+
+## Changing Items and Spoiler Logs
+The **Items and spoilers** page shows where everything is, and lets you swap items, enemies, bosses and party members. Every seed is saved with a `SpoilerLog` file, which you can load on the same page. Logs from 1.3.5 and the website work too.
+
+## Removing the Randomizer
+Click **Remove the randomizer** on the Install page. Other mods and your saves stay. To get your old saves back, copy them from the `save-backups` folder to where they came from. Each backup has an `original location.txt` with the path. The backups are in `%APPDATA%\KH3Randomizer` on Windows and `~/.local/share/KH3Randomizer` on Linux.
+
+# How to Build
+You need [Rust](https://rustup.rs) 1.95 or newer.
+
+```
+cargo build --release
+```
+
+The result is one file, `target/release/kh3-randomizer` (`.exe` on Windows). The game files it changes are built into it.
+
+To build the Windows version on Linux, install MinGW-w64 and run:
+
+```
+rustup target add x86_64-pc-windows-gnu
+cargo build --release --target x86_64-pc-windows-gnu
+```
+
+Run the tests with `cargo test --release`. `tests/golden.rs` checks that the client can still make the exact files 1.3.5 made, which it needs for reading old spoiler logs. If you change how items are randomized, keep that path the same by checking for `legacy`.
+
+| File | What it does |
+| --- | --- |
+| `src/randomizer.rs` | Decides what goes where |
+| `src/hints.rs` | Writes the Secret Report hints |
+| `src/tables.rs` | Reads and changes the game's data tables |
+| `src/seed.rs` | Turns the result into game files, and handles spoiler logs |
+| `src/pak.rs` | Packs the files into a `.pak` |
+| `src/install.rs` | Finds the game, backs up saves and installs |
+| `src/main.rs` | The window |
+| `assets/` | Game files and names |
 
 # How to Contribute
 **If you would like to make changes to this project, you can fork from the default branch to get started. Once you have completed working on a bug fix or feature, please submit a Pull Request back into main with your changes.**
