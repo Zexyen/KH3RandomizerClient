@@ -8,10 +8,16 @@ use kh3_randomizer::{
     randomizer::{self, Cat, DEFAULT_BOSSES, DEFAULT_ENEMIES, DEFAULT_PARTY, DEFAULTS, Randomized, Slot, each, pool_of},
     rng::Random,
     seed::{self, SpoilerLog},
+    update::{self, Update},
 };
 use std::{
+    cell::OnceCell,
     path::{Path, PathBuf},
-    sync::mpsc::{Receiver, channel},
+    rc::Rc,
+    sync::{
+        Arc, OnceLock,
+        mpsc::{Receiver, channel},
+    },
 };
 
 const ACCENT: Color32 = Color32::from_rgb(90, 170, 255);
@@ -25,6 +31,7 @@ const MAX_NOT_RANDOM: usize = 9;
 const MAX_HINTS: usize = 60;
 
 fn main() -> eframe::Result {
+    update::clean_up();
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")).expect("the icon is a png");
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -34,7 +41,14 @@ fn main() -> eframe::Result {
             .with_icon(icon),
         ..Default::default()
     };
-    eframe::run_native("KH3Randomizer", options, Box::new(|cc| Ok(Box::new(App::new(cc)))))
+    let restart = Rc::new(OnceCell::new());
+    let app_restart = restart.clone();
+    eframe::run_native("KH3Randomizer", options, Box::new(|cc| Ok(Box::new(App::new(cc, app_restart)))))?;
+    // only once the window is gone, as closing it is what saves the settings the new one loads
+    if let Some(exe) = restart.get() {
+        std::process::Command::new(exe).spawn().map_err(|e| eframe::Error::AppCreation(e.into()))?;
+    }
+    Ok(())
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -100,6 +114,13 @@ struct App {
     saves_are_safe: bool,
     job: Option<(&'static str, Receiver<Result<String>>)>,
     message: Option<Result<String, String>>,
+
+    /// Set by the check at the start when there's a newer version.
+    update: Arc<OnceLock<Update>>,
+    /// Where the new version is, once it's installed.
+    updated: Arc<OnceLock<PathBuf>>,
+    /// Tells `main` to start this after the window closes.
+    restart: Rc<OnceCell<PathBuf>>,
 }
 
 fn data_dir() -> PathBuf {
@@ -138,7 +159,7 @@ fn choice(ui: &mut Ui, mode: &mut Mode, options: &[(Mode, &str)], full: bool) {
 }
 
 impl App {
-    fn new(cc: &eframe::CreationContext) -> Self {
+    fn new(cc: &eframe::CreationContext, restart: Rc<OnceCell<PathBuf>>) -> Self {
         cc.egui_ctx.set_theme(egui::Theme::Dark);
         cc.egui_ctx.all_styles_mut(|style| {
             // the default grey is hard to read
@@ -157,6 +178,15 @@ impl App {
         let paks = saved.or_else(|| games.first().cloned());
         let logo = eframe::icon_data::from_png_bytes(include_bytes!("../assets/logo.png")).expect("the logo is a png");
         let logo = egui::ColorImage::from_rgba_unmultiplied([logo.width as usize, logo.height as usize], &logo.rgba);
+        let update = Arc::new(OnceLock::new());
+        let (found, ctx) = (update.clone(), cc.egui_ctx.clone());
+        std::thread::spawn(move || {
+            // everything else works offline, so a failed check isn't worth an error
+            if let Ok(Some(new)) = update::check() {
+                let _ = found.set(new);
+                ctx.request_repaint();
+            }
+        });
         Self {
             logo: cc.egui_ctx.load_texture("logo", logo, Default::default()),
             page: Page::Pools,
@@ -182,6 +212,9 @@ impl App {
             saves_are_safe: false,
             job: None,
             message: None,
+            update,
+            updated: Default::default(),
+            restart,
         }
     }
 
@@ -296,6 +329,32 @@ impl App {
                 self.message = None;
             }
             None => self.message = Some(Err(format!("{} doesn't have the game in it. Choose the KINGDOM HEARTS III folder.", show(&folder)))),
+        }
+    }
+
+    fn update_offer(&mut self, ui: &mut Ui) {
+        let Some(new) = self.update.get().cloned() else { return };
+        let idle = self.job.is_none();
+        ui.add_space(16.0);
+        ui.separator();
+        if let Some(exe) = self.updated.get() {
+            ui.label(format!("Version {} is installed.", new.version));
+            ui.weak("Install or save your seed before you restart, otherwise you lose its name and changes.");
+            if ui.add_enabled(idle, Button::new("Restart")).clicked() {
+                let _ = self.restart.set(exe.clone());
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            return;
+        }
+        ui.colored_label(GOOD, format!("Version {} is out!", new.version));
+        ui.hyperlink_to("What's new", &new.page);
+        ui.weak("Seeds can be different between versions, so update together with your friends.");
+        if ui.add_enabled(idle, Button::new("Update")).clicked() {
+            let updated = self.updated.clone();
+            self.start(ui.ctx(), "Downloading the update...", move || {
+                let _ = updated.set(update::install(&new).context("couldn't update")?);
+                Ok(format!("Version {} is installed, restart the client to use it.", new.version))
+            });
         }
     }
 
@@ -998,6 +1057,7 @@ impl eframe::App for App {
                     self.page = page;
                 }
             }
+            self.update_offer(ui);
         });
         if self.job.is_some() || self.message.is_some() {
             egui::Panel::bottom("status").show(ui, |ui| {

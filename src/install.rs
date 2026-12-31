@@ -183,9 +183,12 @@ pub fn install_seed(paks: &Path, seed: &str, pak: &[u8], log: &str) -> Result<Pa
     Ok(path)
 }
 
+pub(crate) fn get(url: &str) -> Result<ureq::http::Response<ureq::Body>> {
+    ureq::get(url).header("User-Agent", "kh3-randomizer").call().context("couldn't reach GitHub")
+}
+
 /// Downloads the Garden of Assemblage mod, which every seed needs.
 pub fn install_mod(paks: &Path) -> Result<()> {
-    let get = |url: &str| ureq::get(url).header("User-Agent", "kh3-randomizer").call().context("couldn't reach GitHub");
     let release: serde_json::Value = get(MOD_RELEASE)?.body_mut().read_json()?;
     let assets = release["assets"].as_array().map(Vec::as_slice).unwrap_or_default();
     let names = |a: &&serde_json::Value| a["name"].as_str().is_some_and(|n| n.starts_with(MOD_PREFIX) && n.ends_with(".pak") && !n.contains(['/', '\\']));
